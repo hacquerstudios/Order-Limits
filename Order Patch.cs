@@ -10,7 +10,7 @@ using Il2CppSystem.Collections.Generic;
 [assembly: MelonInfo(
 	typeof(Order_Limits.OrderLimitsMod),
 	"Order Limits",
-	"0.0.0 EDAlpha",
+	"0.1.0",
 	"Hacquer Studios"
 )]
 
@@ -22,7 +22,10 @@ namespace Order_Limits
 	{
 		public override void OnInitializeMelon()
 		{
-			MelonLogger.Warning("ORDER LIMITS LOADED");
+			Settings.Initialize();
+
+			MelonLogger.Warning(
+				"ORDER LIMITS LOADED");
 		}
 	}
 
@@ -33,24 +36,37 @@ namespace Order_Limits
 		[HarmonyPostfix]
 		public static void Postfix(ref ContractInfo __result)
 		{
-			if (Settings.Mode == OrderMode.Disabled)
+			if (!Settings.Enabled.Value)
 				return;
 
-			Settings.MinimumQuantity =
-				Math.Max(1, Settings.MinimumQuantity);
+			if (__result == null)
+				return;
 
-			Settings.MaximumQuantity =
+			if (__result.Products == null)
+				return;
+
+			if (__result.Products.entries == null)
+				return;
+
+			Settings.MinimumQuantity.Value =
+				Math.Max(1, Settings.MinimumQuantity.Value);
+
+			Settings.MaximumQuantity.Value =
 				Math.Max(
-					Settings.MinimumQuantity,
-					Settings.MaximumQuantity);
+					Settings.MinimumQuantity.Value,
+					Settings.MaximumQuantity.Value);
 
-			Settings.MultipleOf =
-				Math.Max(1, Settings.MultipleOf);
-				
-			Settings.FixedQuantity =
-				Math.Max(1, Settings.FixedQuantity);
+			Settings.MultipleOf.Value =
+				Math.Max(1, Settings.MultipleOf.Value);
 
-			MelonLogger.Warning("=== CONTRACT GENERATED ===");
+			Settings.FixedQuantity.Value =
+				Math.Max(1, Settings.FixedQuantity.Value);
+
+			if (Settings.DebugLogging.Value)
+			{
+				MelonLogger.Warning(
+					"=== CONTRACT GENERATED ===");
+			}
 
 			foreach (var entry in __result.Products.entries)
 			{
@@ -59,84 +75,97 @@ namespace Order_Limits
 
 				int newQty = originalQty;
 
-				switch (Settings.Mode)
+				switch (Settings.Mode.Value)
 				{
+					case OrderMode.Disabled:
+						return;
+
 					case OrderMode.Minimum:
+						newQty = Math.Max(
+							originalQty,
+							Settings.MinimumQuantity.Value);
+						break;
+
+					case OrderMode.Range:
+
+						if (Settings.UnlimitedMax.Value)
 						{
 							newQty = Math.Max(
 								originalQty,
-								Settings.MinimumQuantity);
-							break;
+								Settings.MinimumQuantity.Value);
+						}
+						else
+						{
+							newQty = Math.Clamp(
+								originalQty,
+								Settings.MinimumQuantity.Value,
+								Settings.MaximumQuantity.Value);
 						}
 
-					case OrderMode.Range:
-						{
-							if (Settings.UnlimitedMax)
-							{
-								newQty = Math.Max(
-									originalQty,
-									Settings.MinimumQuantity);
-							}
-							else
-							{
-								newQty = Math.Clamp(
-									originalQty,
-									Settings.MinimumQuantity,
-									Settings.MaximumQuantity);
-							}
-							break;
-						}
+						break;
 
 					case OrderMode.Multiple:
-						{
-							newQty =
-								(int)Math.Ceiling(
-									originalQty /
-									(float)Settings.MultipleOf)
-								* Settings.MultipleOf;
-							break;
-						}
+
+						newQty =
+							(int)Math.Ceiling(
+								originalQty /
+								(float)Settings.MultipleOf.Value)
+							* Settings.MultipleOf.Value;
+
+						break;
 
 					case OrderMode.Fixed:
-						{
-							newQty =
-								Settings.FixedQuantity;
-							break;
-						}
+
+						newQty =
+							Settings.FixedQuantity.Value;
+
+						break;
 				}
+
+				if (newQty == originalQty)
+					continue;
 
 				float pricePerUnit =
 					originalPayment / originalQty;
 
 				float newPayment =
-					pricePerUnit * newQty;
+					(float)Math.Round(
+						pricePerUnit * newQty);
 
-				MelonLogger.Warning(
-					$"Mode={Settings.Mode}");
+				if (Settings.DebugLogging.Value)
+				{
+					MelonLogger.Warning(
+						$"Mode={Settings.Mode.Value}");
 
-				MelonLogger.Warning(
-					$"Product={entry.ProductID}");
+					MelonLogger.Warning(
+						$"Product={entry.ProductID}");
 
-				MelonLogger.Warning(
-					$"Old Qty={originalQty}");
+					MelonLogger.Warning(
+						$"Old Qty={originalQty}");
 
-				MelonLogger.Warning(
-					$"New Qty={newQty}");
+					MelonLogger.Warning(
+						$"New Qty={newQty}");
 
-				MelonLogger.Warning(
-					$"Price Per Unit={pricePerUnit}");
+					MelonLogger.Warning(
+						$"Price Per Unit={pricePerUnit}");
 
-				MelonLogger.Warning(
-					$"Old Payment={originalPayment}");
+					MelonLogger.Warning(
+						$"Old Payment={originalPayment}");
 
-				MelonLogger.Warning(
-					$"New Payment={newPayment}");
+					MelonLogger.Warning(
+						$"New Payment={newPayment}");
+				}
 
 				entry.Quantity = newQty;
 				__result.Payment = newPayment;
 			}
 
-			MelonLogger.Warning("========================");
+			if (Settings.DebugLogging.Value)
+			{
+				MelonLogger.Warning(
+					"========================");
+			}
 		}
+
 	}
 }
