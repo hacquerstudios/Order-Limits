@@ -13,6 +13,7 @@ namespace Order_Limits
 
 	internal static class Settings
 	{
+		
 		private static MelonPreferences_Category Category;
 
 		public static MelonPreferences_Entry<bool> Enabled;
