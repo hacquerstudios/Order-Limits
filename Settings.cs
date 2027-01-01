@@ -11,12 +11,20 @@ namespace Order_Limits
 		Fixed
 	}
 
+	public enum AutoAcceptMode
+	{
+		Disabled,
+		Unconditional
+	}
 	internal static class Settings
 	{
-		
+
 		private static MelonPreferences_Category Category;
+		private static MelonPreferences_Category AutoCategory;
+		private static MelonPreferences_Category OrderCategory;
 
 		public static MelonPreferences_Entry<bool> Enabled;
+		public static MelonPreferences_Entry<bool> OrderModification;
 		public static MelonPreferences_Entry<OrderMode> Mode;
 		public static MelonPreferences_Entry<bool> UnlimitedMax;
 		public static MelonPreferences_Entry<int> MinimumQuantity;
@@ -24,6 +32,12 @@ namespace Order_Limits
 		public static MelonPreferences_Entry<int> MultipleOf;
 		public static MelonPreferences_Entry<int> FixedQuantity;
 		public static MelonPreferences_Entry<bool> DebugLogging;
+		public static MelonPreferences_Entry<AutoAcceptMode> AutoAccept;
+		// -1 represents X (unlimited); 0 blocks the window.
+		public static MelonPreferences_Entry<int> MorningMaxDeals;
+		public static MelonPreferences_Entry<int> AfternoonMaxDeals;
+		public static MelonPreferences_Entry<int> EveningMaxDeals;
+		public static MelonPreferences_Entry<int> NightMaxDeals;
 
 		public static void Initialize()
 		{
@@ -31,6 +45,8 @@ namespace Order_Limits
 		MelonPreferences.CreateCategory(
 			"Order Limits"
 		);
+			AutoCategory = MelonPreferences.CreateCategory("Order Limits - Auto Accept");
+			OrderCategory = MelonPreferences.CreateCategory("Order Limits - Order Modification");
 			Enabled =
 	Category.CreateEntry(
 		"Enabled",
@@ -39,8 +55,12 @@ namespace Order_Limits
 		"Turn Order Limits on or off."
 	);
 
+			OrderModification = OrderCategory.CreateEntry(
+				"OrderModification", true, "Order Modification",
+				"Enable or disable quantity and payment changes to generated orders.");
+
 			Mode =
-				Category.CreateEntry(
+				OrderCategory.CreateEntry(
 					"Mode",
 					OrderMode.Multiple,
 					"Order Mode",
@@ -48,7 +68,7 @@ namespace Order_Limits
 				);
 
 			UnlimitedMax =
-				Category.CreateEntry(
+				OrderCategory.CreateEntry(
 					"UnlimitedMax",
 					true,
 					"Unlimited Maximum",
@@ -56,7 +76,7 @@ namespace Order_Limits
 				);
 
 			MinimumQuantity =
-				Category.CreateEntry(
+				OrderCategory.CreateEntry(
 					"MinimumQuantity",
 					5,
 					"Minimum Quantity",
@@ -64,7 +84,7 @@ namespace Order_Limits
 				);
 
 			MaximumQuantity =
-				Category.CreateEntry(
+				OrderCategory.CreateEntry(
 					"MaximumQuantity",
 					40,
 					"Maximum Quantity",
@@ -72,7 +92,7 @@ namespace Order_Limits
 				);
 
 			MultipleOf =
-				Category.CreateEntry(
+				OrderCategory.CreateEntry(
 					"MultipleOf",
 					5,
 					"Multiple Of",
@@ -80,13 +100,24 @@ namespace Order_Limits
 				);
 
 			FixedQuantity =
-				Category.CreateEntry(
+				OrderCategory.CreateEntry(
 					"FixedQuantity",
 					5,
 					"Fixed Quantity",
 					"Force all orders to this amount."
 				);
 
+			AutoAccept =
+				AutoCategory.CreateEntry(
+					"AutoAccept",
+					AutoAcceptMode.Disabled,
+					"Auto Accept",
+					"Disabled or Unconditional."
+				);
+			MorningMaxDeals = AutoCategory.CreateEntry("MorningMaxDeals", -1, "Morning", "Max deals in window; -1 = X (unlimited).");
+			AfternoonMaxDeals = AutoCategory.CreateEntry("AfternoonMaxDeals", -1, "Afternoon", "Max deals in window; -1 = X (unlimited).");
+			EveningMaxDeals = AutoCategory.CreateEntry("EveningMaxDeals", -1, "Evening", "Max deals in window; -1 = X (unlimited).");
+			NightMaxDeals = AutoCategory.CreateEntry("NightMaxDeals", -1, "Night", "Max deals in window; -1 = X (unlimited).");
 			DebugLogging =
 				Category.CreateEntry(
 					"DebugLogging",

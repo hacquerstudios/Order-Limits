@@ -22,6 +22,7 @@ namespace Order_Limits
 		public override void OnInitializeMelon()
 		{
 			Settings.Initialize();
+			HarmonyInstance.PatchAll();
 
 			MelonLogger.Warning(
 				"ORDER LIMITS LOADED");
@@ -34,38 +35,38 @@ namespace Order_Limits
 	{
 		private static readonly HashSet<string> SentWarnings =
 	new HashSet<string>();
-		
-		public static int GetDealerProductQuantity(Dealer dealer, string productID)
-		{
-			if (dealer?.Inventory?.ItemSlots == null)
-				return 0;
 
-			int total = 0;
+		//public static int GetDealerProductQuantity(Dealer dealer, string productID)
+		//{
+		//	if (dealer?.Inventory?.ItemSlots == null)
+		//		return 0;
 
-			foreach (var slot in dealer.Inventory.ItemSlots)
-			{
-				if (slot == null)
-					continue;
+		//	int total = 0;
 
-				var item = slot.ItemInstance;
+		//	foreach (var slot in dealer.Inventory.ItemSlots)
+		//	{
+		//		if (slot == null)
+		//			continue;
 
-				if (item == null)
-					continue;
+		//		var item = slot.ItemInstance;
 
-				if (item.ID != productID)
-					continue;
+		//		if (item == null)
+		//			continue;
 
-				total += slot.Quantity;
-			}
+		//		if (item.ID != productID)
+		//			continue;
 
-			return total;
-		}
+		//		total += slot.Quantity;
+		//	}
+
+		//	return total;
+		//}
 		[HarmonyPostfix]
-		public static void Postfix(Dealer __0, ref ContractInfo __result)
+		public static void Postfix(ref ContractInfo __result)
 		{
-			Dealer dealer = __0;
+			//Dealer dealer = __0;
 
-			if (!Settings.Enabled.Value)
+			if (!Settings.Enabled.Value || !Settings.OrderModification.Value)
 				return;
 
 			if (__result == null)
@@ -103,8 +104,8 @@ namespace Order_Limits
 				float originalPayment = __result.Payment;
 
 				string productID = entry.ProductID;
-				string warningKey =
-					$"{dealer.FirstName}:{productID}";
+				//string warningKey =
+				//	$"{dealer.FirstName}:{productID}";
 
 				// New: this is the dealer responsible for this contract.
 				// TODO: Check this product's inventory using dealer.Inventory.
@@ -114,35 +115,35 @@ namespace Order_Limits
 					MelonLogger.Msg(
 						$"Dealer stock check: Product={productID}, Requested={originalQty}");
 				}
-				bool lowStock =
-				IsDealerLowOnProduct(dealer, productID);
+				//bool lowStock =
+				//IsDealerLowOnProduct(dealer, productID);
 
-				if (!lowStock)
-				{
-					SentWarnings.Remove(warningKey);
-				}
+				//if (!lowStock)
+				//{
+				//	SentWarnings.Remove(warningKey);
+				//}
 
-				if (lowStock && !SentWarnings.Contains(warningKey))
-				{
-					SentWarnings.Add(warningKey);
+				//if (lowStock && !SentWarnings.Contains(warningKey))
+				//{
+				//	SentWarnings.Add(warningKey);
 
-					MelonLogger.Warning(
-						$"LOW STOCK: Dealer={dealer.FirstName} Product={productID}");
-					MSGConversation conversation =
-					GetDealerConversation(dealer);
-					if (conversation != null)
-					{
-						MelonLogger.Msg(
-							$"Found conversation: {conversation.ContactName}");
-					}
-					else
-					{
-						MelonLogger.Error(
-							$"No conversation found for {dealer.FirstName}");
-					}
-					SendLowStockMessage(dealer,productID);
-					// future text message goes here
-				}
+				//	MelonLogger.Warning(
+				//		$"LOW STOCK: Dealer={dealer.FirstName} Product={productID}");
+				//	MSGConversation conversation =
+				//	GetDealerConversation(dealer);
+				//	if (conversation != null)
+				//	{
+				//		MelonLogger.Msg(
+				//			$"Found conversation: {conversation.ContactName}");
+				//	}
+				//	else
+				//	{
+				//		MelonLogger.Error(
+				//			$"No conversation found for {dealer.FirstName}");
+				//	}
+				//	SendLowStockMessage(dealer,productID);
+				//	// future text message goes here
+				//}
 
 				int newQty = originalQty;
 
@@ -215,7 +216,7 @@ namespace Order_Limits
 				MelonLogger.Warning("========================");
 			}
 		}
-		private static void SendLowStockMessage(Dealer dealer,string productID)
+		private static void SendLowStockMessage(Dealer dealer, string productID)
 		{
 			MSGConversation conversation =
 				GetDealerConversation(dealer);
@@ -232,6 +233,7 @@ namespace Order_Limits
 					$"Hey Boss I'm running low on {productID}. My customers are asking for too much, could you grab me some more?",
 					Message.ESenderType.Other
 				),
+				0f,
 				true,
 				true
 			);
@@ -292,27 +294,27 @@ namespace Order_Limits
 		/// Checks whether a dealer is below the selected mode's threshold
 		/// for a specific product.
 		/// </summary>
-		public static bool IsDealerLowOnProduct(Dealer dealer, string productID)
-		{
-			if (!Settings.Enabled.Value)
-				return false;
+		//public static bool IsDealerLowOnProduct(Dealer dealer, string productID)
+		//{
+		//	if (!Settings.Enabled.Value)
+		//		return false;
 
-			int threshold = GetInventoryThreshold();
+		//	int threshold = GetInventoryThreshold();
 
-			if (threshold < 0)
-				return false;
+		//	if (threshold < 0)
+		//		return false;
 
-			int currentQuantity =
-				GetDealerProductQuantity(dealer, productID);
+		//	int currentQuantity =
+		//		GetDealerProductQuantity(dealer, productID);
 
-			if (Settings.DebugLogging.Value)
-			{
-				MelonLogger.Msg(
-					$"Dealer Stock Check: Product={productID}, " +
-					$"Stock={currentQuantity}, Threshold={threshold}");
-			}
+		//	if (Settings.DebugLogging.Value)
+		//	{
+		//		MelonLogger.Msg(
+		//			$"Dealer Stock Check: Product={productID}, " +
+		//			$"Stock={currentQuantity}, Threshold={threshold}");
+		//	}
 
-			return currentQuantity < threshold;
-		}
+		//	return currentQuantity < threshold;
+		//}
 	}
 }
